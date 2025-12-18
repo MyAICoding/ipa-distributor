@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPA 分发助手 - 应用列表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .upload-card,
+        .apps-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .upload-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upload-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        #drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #drop-zone:hover {
+            background: #eef2ff;
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        #drop-zone.drag-over {
+            background: #e0e7ff;
+            border-color: #764ba2;
+        }
+
+        #drop-zone p {
+            color: #666;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        #drop-zone .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 应用列表 */
+        .apps-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .apps-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .app-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .app-item:hover {
+            background: #f8f9ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .app-info {
+            flex: 1;
+        }
+
+        .app-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .app-meta {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .app-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state p {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .empty-state .icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #999;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>📱 IPA 分发助手</h1>
+                <p>轻松管理和分发 iOS 应用</p>
+            </div>
+            <a href="/settings.html" style="color: #667eea; text-decoration: none; font-size: 1.2rem; position: absolute; top: 20px; right: 20px;">⚙️</a>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="stat-total">0</div>
+                <div class="stat-label">总应用数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-storage">0</div>
+                <div class="stat-label">存储空间</div>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="main-grid">
+            <!-- 上传区域 -->
+            <div class="upload-card">
+                <h2>📤 上传应用</h2>
+                <div id="drop-zone">
+                    <div class="icon">📁</div>
+                    <p><strong>点击或拖拽 IPA 文件</strong></p>
+                    <p style="font-size: 0.9rem;">支持 .ipa 格式</p>
+                </div>
+                <input type="file" id="file-input" accept=".ipa">
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>正在处理中...</p>
+                </div>
+            </div>
+
+            <!-- 应用列表 -->
+            <div class="apps-card">
+                <h2>📋 应用列表</h2>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="搜索应用名称或 Bundle ID...">
+                </div>
+                <div class="apps-list" id="apps-list">
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <p>暂无应用</p>
+                        <p style="font-size: 0.9rem;">上传第一个 IPA 文件开始</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const appsList = document.getElementById('apps-list');
+        const loading = document.getElementById('loading');
+        const alertContainer = document.getElementById('alert-container');
+        const searchInput = document.getElementById('search-input');
+
+        // 拖拽处理
+        dropZone.onclick = () => fileInput.click();
+
+        dropZone.ondragover = (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        };
+
+        dropZone.ondragleave = () => {
+            dropZone.classList.remove('drag-over');
+        };
+
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleUpload(files[0]);
+            }
+        };
+
+        fileInput.onchange = (e) => {
+            if (e.target.files.length > 0) {
+                handleUpload(e.target.files[0]);
+            }
+        };
+
+        async function handleUpload(file) {
+            if (!file.name.endsWith('.ipa')) {
+                showAlert('请选择 IPA 文件', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            loading.style.display = 'block';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(`应用 ${data.appName} 上传成功！`, 'success');
+                    fileInput.value = '';
+                    loadApps();
+                } else {
+                    showAlert(`错误: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                showAlert('上传失败，请检查网络', 'error');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerText = message;
+            alert.style.display = 'block';
+            alertContainer.appendChild(alert);
+
+            setTimeout(() => {
+                alert.remove();
+            }, 4000);
+        }
+
+        async function loadApps() {
+            try {
+                const response = await fetch('/api/apps');
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.apps.length > 0) {
+                        renderApps(data.apps);
+                    } else {
+                        appsList.innerHTML = `
+                            <div class="empty-state">
+                                <div class="icon">📭</div>
+                                <p>暂无应用</p>
+                                <p style="font-size: 0.9rem;">上传第一个 IPA 文件开始</p>
+                            </div>
+                        `;
+                    }
+                    // 始终更新统计信息，无论是否有应用
+                    updateStats(data.apps);
+                }
+            } catch (err) {
+                console.error('加载应用列表失败:', err);
+            }
+        }
+
+        function renderApps(apps) {
+            appsList.innerHTML = apps.map(app => `
+                <div class="app-item">
+                    <div class="app-info">
+                        <div class="app-name">${escapeHtml(app.name)}</div>
+                        <div class="app-meta">
+                            v${app.version} · ${app.bundleId}
+                        </div>
+                    </div>
+                    <div class="app-actions">
+                        <a href="/app-detail.html?id=${app.id}" class="btn btn-primary btn-small">详情</a>
+                        <button class="btn btn-danger btn-small" onclick="deleteApp('${app.id}', '${escapeHtml(app.name)}')">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats(apps) {
+            document.getElementById('stat-total').innerText = apps.length;
+            // 计算总大小（基于应用数量的估算）
+            const estimatedSize = (apps.length * 100).toFixed(0) + 'MB';
+            document.getElementById('stat-storage').innerText = estimatedSize;
+        }
+
+        async function deleteApp(appId, appName) {
+            if (!confirm(`确定要删除应用 ${appName} 吗？\n此操作将删除关联的 IPA 文件。`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/apps/${appId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(`应用已删除`, 'success');
+                    loadApps();
+                } else {
+                    showAlert(`删除失败: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                showAlert('删除失败，请检查网络', 'error');
+            }
+        }
+
+        // 搜索功能
+        searchInput.addEventListener('input', async (e) => {
+            const keyword = e.target.value;
+            if (!keyword) {
+                loadApps();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(keyword)}`);
+                const data = await response.json();
+
+                if (data.success && data.apps.length > 0) {
+                    renderApps(data.apps);
+                } else {
+                    appsList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">🔍</div>
+                            <p>未找到匹配的应用</p>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error('搜索失败:', err);
+            }
+        });
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // 初始化
+        loadApps();
+        setInterval(loadApps, 5000); // 每 5 秒刷新一次
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应用详情 - IPA 分发助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header a {
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 30px;
+        }
+
+        .app-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .app-meta {
+            color: #999;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .app-bundle {
+            color: #667eea;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .qrcode-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .qrcode-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        #qrcode {
+            max-width: 300px;
+            width: 100%;
+            height: auto;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            padding: 10px;
+            background: white;
+        }
+
+        .qrcode-hint {
+            color: #999;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        .link-section {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .link-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .link-box {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .link-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+            background: white;
+            overflow-y: auto;
+            max-height: 100px;
+            color: #333;
+        }
+
+        .link-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .copy-btn {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .copy-btn.copied {
+            background: #28a745;
+        }
+
+        .info-section {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #999;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #333;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .timestamp {
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 600px) {
+            .app-name {
+                font-size: 1.4rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: auto;
+            }
+
+            .link-box {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <a href="/list.html">← 返回列表</a>
+            <div></div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div id="content" class="loading">
+            <div class="spinner"></div>
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    <script>
+        const contentDiv = document.getElementById('content');
+        const alertContainer = document.getElementById('alert-container');
+
+        function getAppIdFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        async function loadAppDetail() {
+            const appId = getAppIdFromUrl();
+            if (!appId) {
+                showError('未找到应用 ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/apps/${appId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    renderAppDetail(data.app);
+                } else {
+                    showError('应用不存在或已被删除');
+                }
+            } catch (err) {
+                console.error('加载应用详情失败:', err);
+                showError('加载失败，请检查网络');
+            }
+        }
+
+        function renderAppDetail(app) {
+            const uploadDate = new Date(app.uploadedAt).toLocaleString('zh-CN');
+
+            contentDiv.innerHTML = `
+                <div class="card">
+                    <div class="app-header">
+                        <div class="app-name">${escapeHtml(app.name)}</div>
+                        <div class="app-meta">版本 ${app.version}</div>
+                        <div class="app-bundle">${app.bundleId}</div>
+                    </div>
+
+                    <div class="qrcode-section">
+                        <h3>📱 扫描安装</h3>
+                        <img id="qrcode" src="${app.qrCode}" alt="安装二维码">
+                        <div class="qrcode-hint">用 iPhone 或 iPad 扫描二维码安装</div>
+                    </div>
+
+                    <div class="link-section">
+                        <h3>🔗 安装链接</h3>
+                        <div class="link-box">
+                            <textarea class="link-input" readonly>${app.installUrl}</textarea>
+                            <button class="copy-btn" onclick="copyToClipboard('${escapeHtml(app.installUrl)}', this)">复制</button>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <div class="info-item">
+                            <span class="info-label">应用名称</span>
+                            <span class="info-value">${escapeHtml(app.name)}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">版本号</span>
+                            <span class="info-value">${app.version}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Bundle ID</span>
+                            <span class="info-value">${app.bundleId}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">上传时间</span>
+                            <span class="info-value">${uploadDate}</span>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <a href="${app.installUrl}" class="btn btn-primary">点击安装</a>
+                        <button class="btn btn-danger" onclick="deleteCurrentApp('${app.id}', '${escapeHtml(app.name)}')">删除应用</button>
+                    </div>
+
+                    <div class="timestamp">
+                        应用 ID: <code>${app.id}</code>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerText = message;
+            alert.style.display = 'block';
+            alertContainer.appendChild(alert);
+
+            setTimeout(() => {
+                alert.remove();
+            }, 4000);
+        }
+
+        function showError(message) {
+            contentDiv.innerHTML = `
+                <div class="card">
+                    <div style="text-align: center; padding: 40px; color: #ff6b6b;">
+                        <div style="font-size: 2rem; margin-bottom: 20px;">⚠️</div>
+                        <p>${escapeHtml(message)}</p>
+                        <a href="/list.html" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background: #667eea; color: white; text-decoration: none; border-radius: 6px;">返回列表</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function copyToClipboard(text, button) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.innerText;
+                button.innerText = '已复制 ✓';
+                button.classList.add('copied');
+
+                setTimeout(() => {
+                    button.innerText = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            }).catch(() => {
+                showAlert('复制失败，请手动复制', 'error');
+            });
+        }
+
+        async function deleteCurrentApp(appId, appName) {
+            if (!confirm(`确定要删除应用 ${appName} 吗？\n此操作将删除关联的 IPA 文件。`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/apps/${appId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('应用已删除，跳转回列表...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/list.html';
+                    }, 1500);
+                } else {
+                    showAlert(`删除失败: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                console.error('删除失败:', err);
+                showAlert('删除失败，请检查网络', 'error');
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // 初始化
+        loadAppDetail();
+    </script>
+
+</body>
+</html>

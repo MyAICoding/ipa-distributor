@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图床配置 - IPA 分发助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header a {
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .uploader-item {
+            padding: 20px;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .uploader-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .uploader-item.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .uploader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .uploader-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .uploader-type {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-left: 10px;
+        }
+
+        .uploader-description {
+            color: #999;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .uploader-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-hint {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .template-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .template-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateY(-2px);
+        }
+
+        .template-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .template-desc {
+            font-size: 0.85rem;
+            color: #999;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .close {
+            float: right;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #999;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .config-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .uploader-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .uploader-type {
+                margin-left: 0;
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ 图床配置</h1>
+            <a href="/list.html">← 返回</a>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="card">
+            <h2>当前使用的图床</h2>
+            <div id="active-uploader" style="padding: 20px; background: #f8f9ff; border-radius: 8px; border-left: 4px solid #667eea;">
+                <p style="color: #999; margin-bottom: 10px;">加载中...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 已配置的图床</h2>
+            <div id="uploaders-list"></div>
+            <button class="btn btn-primary" onclick="document.getElementById('addModal').style.display='block'" style="margin-top: 20px; width: 100%;">+ 添加新的图床</button>
+        </div>
+
+        <div class="card">
+            <h2>🚀 快速模板</h2>
+            <div class="config-grid" id="templates-list"></div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑图床模态框 -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="document.getElementById('addModal').style.display='none'">&times;</span>
+            <div class="modal-header">配置图床</div>
+
+            <div id="modal-alert-container"></div>
+
+            <div class="form-section">
+                <div class="form-group">
+                    <label>图床标识（key）</label>
+                    <input type="text" id="modal-key" placeholder="如: github-repo">
+                    <div class="form-hint">用于识别这个配置，建议使用英文</div>
+                </div>
+
+                <div class="form-group">
+                    <label>图床名称</label>
+                    <input type="text" id="modal-name" placeholder="如: 我的 GitHub">
+                </div>
+
+                <div class="form-group">
+                    <label>图床类型</label>
+                    <select id="modal-type" onchange="updateConfigForm()">
+                        <option value="">-- 选择类型 --</option>
+                        <option value="catbox">Catbox.moe</option>
+                        <option value="github">GitHub</option>
+                        <option value="gitee">Gitee</option>
+                        <option value="custom">自定义服务器</option>
+                    </select>
+                </div>
+
+                <div id="config-fields"></div>
+
+                <button class="btn btn-primary" onclick="saveUploaderConfig()" style="width: 100%; margin-top: 20px;">保存配置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const alertContainer = document.getElementById('alert-container');
+        const modalAlertContainer = document.getElementById('modal-alert-container');
+
+        // 配置模板字段定义
+        const configTemplates = {
+            catbox: [],
+            github: [
+                { key: 'username', label: 'GitHub 用户名', placeholder: '如: octocat', type: 'text' },
+                { key: 'repo', label: '仓库名称', placeholder: '如: ipa-plist', type: 'text' },
+                { key: 'token', label: 'Personal Access Token', placeholder: '从 GitHub 生成', type: 'password' },
+                { key: 'branch', label: '分支名', placeholder: 'main 或 master', type: 'text', default: 'main' }
+            ],
+            gitee: [
+                { key: 'username', label: 'Gitee 用户名', placeholder: '如: myusername', type: 'text' },
+                { key: 'repo', label: '仓库名称', placeholder: '如: ipa-plist', type: 'text' },
+                { key: 'token', label: '个人令牌', placeholder: '从 Gitee 生成', type: 'password' },
+                { key: 'branch', label: '分支名', placeholder: 'master', type: 'text', default: 'master' }
+            ],
+            custom: [
+                { key: 'uploadUrl', label: '上传 URL', placeholder: '如: https://example.com/upload', type: 'text', hint: '服务器接收文件的端点' },
+                { key: 'method', label: '请求方法', placeholder: 'POST 或 PUT', type: 'text', default: 'POST' },
+                { key: 'requestConfig.fileField', label: '文件字段名', placeholder: '如: file', type: 'text', default: 'file', hint: '服务器期望的文件字段名称' },
+                { key: 'requestConfig.extraFields', label: '额外字段 (JSON)', placeholder: '{"key":"value"}', type: 'textarea', hint: '需要添加的额外表单字段，JSON 格式' },
+                { key: 'requestConfig.headers', label: '自定义请求头 (JSON)', placeholder: '{"Authorization":"Bearer token"}', type: 'textarea', hint: '自定义 HTTP 请求头，JSON 格式' },
+                { key: 'responseConfig.urlField', label: 'URL 字段路径', placeholder: 'url 或 data.url', type: 'text', default: 'url', hint: '响应中 URL 的字段路径，支持点号分隔的嵌套路径' },
+                { key: 'responseConfig.type', label: '响应类型', placeholder: 'json 或 text', type: 'text', default: 'json', hint: '服务器返回的数据类型' }
+            ]
+        };
+
+        function showAlert(message, type, container = alertContainer) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerText = message;
+            alert.style.display = 'block';
+            container.appendChild(alert);
+
+            setTimeout(() => {
+                alert.remove();
+            }, 4000);
+        }
+
+        async function loadActiveUploader() {
+            try {
+                const response = await fetch('/api/uploader/active');
+                const data = await response.json();
+
+                if (data.success) {
+                    const uploader = data.uploader;
+                    document.getElementById('active-uploader').innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-weight: 600; color: #333; font-size: 1.1rem; margin-bottom: 5px;">${uploader.name}</div>
+                                <div style="color: #999;">类型: ${uploader.type}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('active-uploader').innerHTML = '<p style="color: #ff6b6b;">获取配置失败</p>';
+                }
+            } catch (err) {
+                console.error('加载图床配置失败:', err);
+            }
+        }
+
+        async function loadUploaders() {
+            try {
+                const response = await fetch('/api/uploader');
+                const data = await response.json();
+
+                if (data.success) {
+                    renderUploaders(data.config.uploaders, data.config.active);
+                    renderTemplates(data.templates);
+                }
+            } catch (err) {
+                console.error('加载图床列表失败:', err);
+            }
+        }
+
+        function renderUploaders(uploaders, active) {
+            const list = document.getElementById('uploaders-list');
+            if (Object.keys(uploaders).length === 0) {
+                list.innerHTML = '<p style="color: #999;">暂无配置</p>';
+                return;
+            }
+
+            list.innerHTML = Object.entries(uploaders).map(([key, uploader]) => `
+                <div class="uploader-item ${key === active ? 'active' : ''}">
+                    <div class="uploader-header">
+                        <div>
+                            <div class="uploader-name">
+                                ${uploader.name}
+                                <span class="uploader-type">${uploader.type}</span>
+                            </div>
+                            <div class="uploader-description">${uploader.description || ''}</div>
+                        </div>
+                    </div>
+                    <div class="uploader-actions">
+                        ${key !== active ? `<button class="btn btn-primary btn-small" onclick="setActiveUploader('${key}')">激活</button>` : ''}
+                        ${key !== 'catbox' ? `<button class="btn btn-danger btn-small" onclick="deleteUploader('${key}')">删除</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTemplates(templates) {
+            const list = document.getElementById('templates-list');
+            list.innerHTML = Object.entries(templates).map(([key, template]) => `
+                <div class="template-item" onclick="loadTemplate('${key}')">
+                    <div class="template-name">${template.name}</div>
+                    <div class="template-desc">${template.description}</div>
+                </div>
+            `).join('');
+        }
+
+        function loadTemplate(key) {
+            const template = window.allTemplates[key];
+            document.getElementById('modal-key').value = key + '-' + Date.now();
+            document.getElementById('modal-name').value = template.name;
+            document.getElementById('modal-type').value = key;
+            updateConfigForm();
+            document.getElementById('addModal').style.display = 'block';
+        }
+
+        function updateConfigForm() {
+            const type = document.getElementById('modal-type').value;
+            const fields = configTemplates[type] || [];
+
+            const fieldsHtml = fields.map(field => {
+                const inputHtml = field.type === 'textarea'
+                    ? `<textarea id="config-${field.key}" placeholder="${field.placeholder}" data-key="${field.key}" style="min-height: 100px; font-family: monospace; font-size: 0.85rem;"></textarea>`
+                    : `<input type="${field.type}" id="config-${field.key}" placeholder="${field.placeholder}" data-key="${field.key}">`;
+
+                return `
+                    <div class="form-group">
+                        <label>${field.label}</label>
+                        ${inputHtml}
+                        <div class="form-hint">${field.hint || ''}</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('config-fields').innerHTML = fieldsHtml;
+        }
+
+        function saveUploaderConfig() {
+            const key = document.getElementById('modal-key').value.trim();
+            const name = document.getElementById('modal-name').value.trim();
+            const type = document.getElementById('modal-type').value;
+
+            if (!key || !name || !type) {
+                showAlert('请填写所有必要字段', 'error', modalAlertContainer);
+                return;
+            }
+
+            const config = {};
+            const inputs = document.querySelectorAll('#config-fields input, #config-fields textarea');
+            inputs.forEach(input => {
+                const dataKey = input.getAttribute('data-key');
+                if (dataKey) {
+                    let value = input.value;
+
+                    // 尝试解析 JSON 字段
+                    if (value && (dataKey.includes('Fields') || dataKey.includes('headers') || dataKey.includes('type'))) {
+                        try {
+                            if (dataKey.includes('Fields') || dataKey.includes('headers')) {
+                                value = JSON.parse(value || '{}');
+                            }
+                        } catch (e) {
+                            showAlert(`字段 ${dataKey} JSON 格式错误: ${e.message}`, 'error', modalAlertContainer);
+                            throw new Error('JSON 格式错误');
+                        }
+                    }
+
+                    // 设置嵌套字段
+                    setNestedValue(config, dataKey, value);
+                }
+            });
+
+            saveConfig(key, name, type, config);
+        }
+
+        // 设置嵌套对象值，支持点号分隔的路径
+        function setNestedValue(obj, path, value) {
+            const keys = path.split('.');
+            let current = obj;
+
+            for (let i = 0; i < keys.length - 1; i++) {
+                const key = keys[i];
+                if (!(key in current) || typeof current[key] !== 'object') {
+                    current[key] = {};
+                }
+                current = current[key];
+            }
+
+            current[keys[keys.length - 1]] = value;
+        }
+
+        async function saveConfig(key, name, type, config) {
+            try {
+                const response = await fetch('/api/uploader/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key, name, type, config })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success', modalAlertContainer);
+                    document.getElementById('addModal').style.display = 'none';
+                    loadUploaders();
+                } else {
+                    showAlert(data.message, 'error', modalAlertContainer);
+                }
+            } catch (err) {
+                showAlert('保存失败', 'error', modalAlertContainer);
+            }
+        }
+
+        async function setActiveUploader(key) {
+            try {
+                const response = await fetch('/api/uploader/active', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadActiveUploader();
+                    loadUploaders();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (err) {
+                showAlert('切换失败', 'error');
+            }
+        }
+
+        async function deleteUploader(key) {
+            if (!confirm(`确定要删除此配置吗？`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/uploader/${key}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('已删除', 'success');
+                    loadUploaders();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (err) {
+                showAlert('删除失败', 'error');
+            }
+        }
+
+        // 关闭模态框
+        window.onclick = (event) => {
+            const modal = document.getElementById('addModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        };
+
+        // 初始化
+        async function init() {
+            const response = await fetch('/api/uploader');
+            const data = await response.json();
+            window.allTemplates = data.templates;
+            loadActiveUploader();
+            loadUploaders();
+        }
+
+        init();
+    </script>
+
+</body>
+</html>
