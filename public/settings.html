@@ -428,6 +428,31 @@
         const alertContainer = document.getElementById('alert-container');
         const modalAlertContainer = document.getElementById('modal-alert-container');
 
+        // 检查访问权限
+        async function checkAccessPermission() {
+            try {
+                const response = await fetch('/api/access-mode');
+                const data = await response.json();
+
+                if (data.readOnly) {
+                    // 无权限 - 隐藏所有配置功能
+                    document.querySelector('.header h1').innerHTML = '⚙️ 配置管理';
+                    document.querySelector('.header').innerHTML = `
+                        <div style="width: 100%; text-align: center; padding: 40px 20px; color: white;">
+                            <h1 style="font-size: 2rem; margin-bottom: 20px;">📌 分享预览模式</h1>
+                            <p style="font-size: 1.1rem; margin-bottom: 30px;">您没有权限修改配置</p>
+                            <a href="/list.html" style="display: inline-block; padding: 12px 30px; background: white; color: #667eea; text-decoration: none; border-radius: 8px; font-weight: 600;">← 返回应用列表</a>
+                        </div>
+                    `;
+
+                    // 隐藏主要内容
+                    document.querySelector('.container').style.display = 'none';
+                }
+            } catch (err) {
+                console.error('检查权限失败:', err);
+            }
+        }
+
         // 配置模板字段定义
         const configTemplates = {
             catbox: [],
@@ -696,7 +721,14 @@
 
         // 初始化
         async function init() {
+            // 先检查权限
+            await checkAccessPermission();
+
             const response = await fetch('/api/uploader');
+            if (!response.ok) {
+                // 权限被拒绝，不继续初始化
+                return;
+            }
             const data = await response.json();
             window.allTemplates = data.templates;
             loadActiveUploader();

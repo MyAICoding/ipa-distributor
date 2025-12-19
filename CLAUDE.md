@@ -58,6 +58,24 @@ node index.js
 ```
 This starts an Express server on port 9001 and displays the management interface URL.
 
+**Local Mode (default)**:
+```bash
+node index.js
+# Only local access can upload/delete, remote access is read-only
+```
+
+**Server Mode (allow all)**:
+```bash
+IPA_MODE=server node index.js
+# All access can upload/delete
+```
+
+**Server Mode (restrict to specific IPs)**:
+```bash
+IPA_MODE=server IPA_ALLOWED_IPS="192.168.1.100,192.168.1.200" node index.js
+# Only specified IPs can upload/delete, others are read-only
+```
+
 **Use the CLI**:
 ```bash
 node cli.js <path-to-ipa-file>
@@ -96,6 +114,39 @@ Processes a single IPA file and outputs the installation URL.
 - Multer stores uploads with timestamped filenames to prevent overwrites
 - Consider adding server-side file type validation if needed
 - The application serves files from `./uploads/` - ensure proper access controls if deployed
+
+### Access Control System (新增)
+
+**两种运行模式：**
+
+1. **本地模式 (Local Mode, 默认)**
+   - 仅本地 (127.0.0.1) 可以上传和删除 IPA
+   - 远程访问自动切换到只读模式，隐藏上传和删除功能
+   - 分享链接是完全只读的
+
+2. **服务端模式 (Server Mode)**
+   - 支持配置特定 IP 可进行上传和删除操作
+   - 未授权的 IP 自动切换到只读模式
+   - 适合部署到公网或需要多管理员的场景
+
+**关键实现文件：**
+- `index.js:50-77` - 访问控制中间件 (`isLocalRequest` 和 `canUpload` 函数)
+- `index.js:91-103` - 上传端点的权限检查
+- `index.js:209-218` - 删除端点的权限检查
+- `public/list.html:390-404` - 前端模式检测
+- `public/app-detail.html:325-333` - 前端模式检测
+
+**配置环境变量：**
+```bash
+IPA_MODE=local              # 本地模式 (默认)
+IPA_MODE=server             # 服务端模式 (无IP限制)
+IPA_ALLOWED_IPS="IP1,IP2"   # 服务端模式下允许上传的IP列表
+```
+
+**前端表现：**
+- 无权限用户看不到上传界面和删除按钮
+- 上传/删除请求返回 403 Forbidden 错误
+- 自动显示"📌 分享预览模式"提示
 
 ## Common Development Tasks
 

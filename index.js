@@ -19,6 +19,16 @@ const port = 9001;
 storage.initializeAppsList();
 uploaderConfig.initializeConfig();
 
+// ===== 访问控制配置 =====
+const config = {
+    // 模式：'local' 仅允许本地访问 / 'server' 允许所有访问
+    mode: process.env.IPA_MODE || 'local',
+    // 允许上传 IPA 的 IP 列表（服务端模式）
+    allowedUploadIPs: (process.env.IPA_ALLOWED_IPS || '').split(',').filter(ip => ip.trim()),
+    // 只读分享模式
+    shareOnlyView: process.env.IPA_SHARE_ONLY_VIEW === 'true'
+};
+
 // 1. 自动获取局域网 IP
 function getLocalIP() {
     const interfaces = os.networkInterfaces();
@@ -37,6 +47,35 @@ function getLocalIP() {
 const LOCAL_IP = getLocalIP();
 const SERVER_URL = `http://${LOCAL_IP}:${port}`;
 
+// ===== 访问控制中间件 =====
+function isLocalRequest(req) {
+    const clientIP = req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+                     req.connection.remoteAddress ||
+                     req.socket.remoteAddress ||
+                     req.ip;
+
+    // 提取纯 IPv4 地址（移除 ::ffff: 前缀和 IPv6 回环）
+    const cleanIP = clientIP.replace(/^::ffff:/, '');
+
+    return cleanIP === '127.0.0.1' || cleanIP === '::1' || cleanIP === 'localhost' || cleanIP === LOCAL_IP;
+}
+
+// 检查是否允许上传
+function canUpload(req) {
+    if (config.mode === 'local') {
+        return isLocalRequest(req);
+    }
+    if (config.mode === 'server' && config.allowedUploadIPs.length > 0) {
+        const clientIP = req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+                         req.connection.remoteAddress ||
+                         req.socket.remoteAddress ||
+                         req.ip;
+        const cleanIP = clientIP.replace(/^::ffff:/, '');
+        return config.allowedUploadIPs.some(ip => ip.trim() === cleanIP);
+    }
+    return config.mode === 'server';
+}
+
 // 配置 Multer 存储：保留原始文件名
 const multerStorage = multer.diskStorage({
     destination: 'uploads/',
@@ -50,6 +89,19 @@ app.use(express.static('public'));
 app.use('/uploads', express.static('uploads'));
 
 app.post('/upload', upload.single('file'), async (req, res) => {
+    // 访问控制：检查是否允许上传
+    if (!canUpload(req)) {
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+        return res.status(403).json({
+            success: false,
+            message: config.mode === 'local'
+                ? '只能从本地上传 IPA 文件'
+                : '您没有权限上传 IPA 文件'
+        });
+    }
+
     try {
         if (!req.file) throw new Error('未选择 IPA 文件');
 
@@ -122,6 +174,16 @@ app.post('/upload', upload.single('file'), async (req, res) => {
 
 // ===== API 路由 =====
 
+// 获取访问模式
+app.get('/api/access-mode', (req, res) => {
+    res.json({
+        success: true,
+        readOnly: !canUpload(req),
+        canManage: canUpload(req),
+        mode: config.mode
+    });
+});
+
 // 获取所有应用列表
 app.get('/api/apps', (req, res) => {
     try {
@@ -155,6 +217,16 @@ app.get('/api/apps/:appId', (req, res) => {
 
 // 删除应用
 app.delete('/api/apps/:appId', (req, res) => {
+    // 访问控制：只有本地或拥有删除权限的客户端可以删除
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: config.mode === 'local'
+                ? '只能从本地删除应用'
+                : '您没有权限删除应用'
+        });
+    }
+
     try {
         const app = storage.deleteApp(req.params.appId);
 
@@ -195,8 +267,15 @@ app.get('/api/search', (req, res) => {
 
 // ===== 配置管理 API =====
 
-// 获取所有图床配置和模板
+// 获取所有图床配置和模板（仅限有管理权限的用户）
 app.get('/api/uploader', (req, res) => {
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: '您没有权限访问配置'
+        });
+    }
+
     try {
         const uploaders = uploaderConfig.getAllUploaders();
         const templates = uploaderConfig.getUploaderTemplates();
@@ -211,8 +290,15 @@ app.get('/api/uploader', (req, res) => {
     }
 });
 
-// 获取当前活跃的图床
+// 获取当前活跃的图床（仅限有管理权限的用户）
 app.get('/api/uploader/active', (req, res) => {
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: '您没有权限访问配置'
+        });
+    }
+
     try {
         const active = uploaderConfig.getActiveUploader();
         res.json({
@@ -225,8 +311,15 @@ app.get('/api/uploader/active', (req, res) => {
     }
 });
 
-// 设置活跃的图床
+// 设置活跃的图床（仅限有管理权限的用户）
 app.post('/api/uploader/active', express.json(), (req, res) => {
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: '您没有权限修改配置'
+        });
+    }
+
     try {
         const { key } = req.body;
         if (!key) {
@@ -244,8 +337,15 @@ app.post('/api/uploader/active', express.json(), (req, res) => {
     }
 });
 
-// 添加或更新图床配置
+// 添加或更新图床配置（仅限有管理权限的用户）
 app.post('/api/uploader/config', express.json(), (req, res) => {
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: '您没有权限修改配置'
+        });
+    }
+
     try {
         const { key, name, type, config } = req.body;
         if (!key || !type) {
@@ -270,8 +370,15 @@ app.post('/api/uploader/config', express.json(), (req, res) => {
     }
 });
 
-// 删除图床配置
+// 删除图床配置（仅限有管理权限的用户）
 app.delete('/api/uploader/:key', (req, res) => {
+    if (!canUpload(req)) {
+        return res.status(403).json({
+            success: false,
+            message: '您没有权限修改配置'
+        });
+    }
+
     try {
         uploaderConfig.deleteUploader(req.params.key);
         res.json({
@@ -285,7 +392,17 @@ app.delete('/api/uploader/:key', (req, res) => {
 });
 
 app.listen(port, () => {
+    console.log(`\n${'='.repeat(50)}`);
     console.log(`服务已启动!`);
-    console.log(`管理界面: ${SERVER_URL}`);
-    console.log(`IPA 存放目录: ${path.join(__dirname, 'uploads')}`);
+    console.log(`\n本地访问:`);
+    console.log(`  http://localhost:${port}`);
+    console.log(`\n局域网访问:`);
+    console.log(`  http://${LOCAL_IP}:${port}`);
+    console.log(`\nIPA 存放目录: ${path.join(__dirname, 'uploads')}`);
+    console.log(`\n访问控制配置:`);
+    console.log(`  模式: ${config.mode === 'local' ? '本地模式 (仅本地可上传)' : '服务端模式'}`);
+    if (config.mode === 'server' && config.allowedUploadIPs.length > 0) {
+        console.log(`  允许上传的IP: ${config.allowedUploadIPs.join(', ')}`);
+    }
+    console.log(`${'='.repeat(50)}\n`);
 });

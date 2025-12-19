@@ -319,6 +319,19 @@
         const contentDiv = document.getElementById('content');
         const alertContainer = document.getElementById('alert-container');
 
+        // 访问模式检测
+        let canManage = false;
+
+        async function checkAccessMode() {
+            try {
+                const response = await fetch('/api/access-mode');
+                const data = await response.json();
+                canManage = data.canManage || false;
+            } catch (err) {
+                console.error('检查访问模式失败:', err);
+            }
+        }
+
         function getAppIdFromUrl() {
             const params = new URLSearchParams(window.location.search);
             return params.get('id');
@@ -392,7 +405,7 @@
 
                     <div class="action-buttons">
                         <a href="${app.installUrl}" class="btn btn-primary">点击安装</a>
-                        <button class="btn btn-danger" onclick="deleteCurrentApp('${app.id}', '${escapeHtml(app.name)}')">删除应用</button>
+                        ${canManage ? `<button class="btn btn-danger" onclick="deleteCurrentApp('${app.id}', '${escapeHtml(app.name)}')">删除应用</button>` : ''}
                     </div>
 
                     <div class="timestamp">
@@ -478,6 +491,7 @@
         }
 
         // 初始化
+        checkAccessMode();
         loadAppDetail();
     </script>
 

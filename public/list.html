@@ -326,7 +326,7 @@
                 <h1>📱 IPA 分发助手</h1>
                 <p>轻松管理和分发 iOS 应用</p>
             </div>
-            <a href="/settings.html" style="color: #667eea; text-decoration: none; font-size: 1.2rem; position: absolute; top: 20px; right: 20px;">⚙️</a>
+            <a id="settings-link" href="/settings.html" style="color: #667eea; text-decoration: none; font-size: 1.2rem; position: absolute; top: 20px; right: 20px;">⚙️</a>
         </div>
 
         <div class="stats">
@@ -382,6 +382,33 @@
         const loading = document.getElementById('loading');
         const alertContainer = document.getElementById('alert-container');
         const searchInput = document.getElementById('search-input');
+
+        // 访问模式检测
+        let isReadOnly = false;
+        let canManage = false;
+
+        async function checkAccessMode() {
+            try {
+                const response = await fetch('/api/access-mode');
+                const data = await response.json();
+                isReadOnly = data.readOnly || false;
+                canManage = data.canManage || false;
+
+                if (isReadOnly) {
+                    // 隐藏上传区域
+                    dropZone.style.display = 'none';
+                    document.querySelector('.upload-card').innerHTML = '<div style="text-align: center; color: #999; padding: 20px;"><p>📌 分享预览模式</p><p style="font-size: 0.9rem;">此模式只能查看应用，无法上传或删除</p></div>';
+
+                    // 隐藏设置按钮
+                    const settingsLink = document.getElementById('settings-link');
+                    if (settingsLink) {
+                        settingsLink.style.display = 'none';
+                    }
+                }
+            } catch (err) {
+                console.error('检查访问模式失败:', err);
+            }
+        }
 
         // 拖拽处理
         dropZone.onclick = () => fileInput.click();
@@ -490,7 +517,7 @@
                     </div>
                     <div class="app-actions">
                         <a href="/app-detail.html?id=${app.id}" class="btn btn-primary btn-small">详情</a>
-                        <button class="btn btn-danger btn-small" onclick="deleteApp('${app.id}', '${escapeHtml(app.name)}')">删除</button>
+                        ${canManage ? `<button class="btn btn-danger btn-small" onclick="deleteApp('${app.id}', '${escapeHtml(app.name)}')">删除</button>` : ''}
                     </div>
                 </div>
             `).join('');
@@ -564,6 +591,7 @@
         }
 
         // 初始化
+        checkAccessMode();
         loadApps();
         setInterval(loadApps, 5000); // 每 5 秒刷新一次
     </script>
